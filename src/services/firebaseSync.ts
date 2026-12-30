@@ -29,6 +29,16 @@ export interface FirebaseWebConfig {
 
 const CONFIG_STORAGE_KEY = 'finflow_firebase_config_v1';
 
+// Pre-configured FinFlow Firebase project (public client config; access is strictly protected by Google Auth + Firestore Rules)
+export const DEFAULT_FIREBASE_CONFIG: FirebaseWebConfig = {
+  apiKey: 'AIzaSyDg91SfPIVGzUFbhpa5FZePjgDy77UtYxM',
+  authDomain: 'finflow-kevin-2026.firebaseapp.com',
+  projectId: 'finflow-kevin-2026',
+  storageBucket: 'finflow-kevin-2026.firebasestorage.app',
+  messagingSenderId: '216393611139',
+  appId: '1:216393611139:web:40643d47b5afee106a68b6',
+};
+
 let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
@@ -64,18 +74,21 @@ export function getSavedFirebaseConfig(): FirebaseWebConfig | null {
     };
   }
 
-  // 3. Check localStorage
+  // 3. Check localStorage override
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<FirebaseWebConfig>;
-    if (parsed.apiKey && parsed.authDomain && parsed.projectId && parsed.appId) {
-      return parsed as FirebaseWebConfig;
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<FirebaseWebConfig>;
+      if (parsed.apiKey && parsed.authDomain && parsed.projectId && parsed.appId) {
+        return parsed as FirebaseWebConfig;
+      }
     }
   } catch {
     // Ignore invalid JSON
   }
-  return null;
+
+  // 4. Default pre-configured Firebase project
+  return DEFAULT_FIREBASE_CONFIG;
 }
 
 export function saveFirebaseConfig(config: FirebaseWebConfig) {

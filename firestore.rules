@@ -1,0 +1,129 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Document Path: /users/{userId}/finflow/state
+// Document ID: state (single per-user FinFlow application state snapshot)
+// Access: Strictly private to the authenticated owner (request.auth.uid == userId)
+// Fields:
+//   - expenses: list (required, max 5000 items) - Expense entries
+//   - incomes: list (required, max 2000 items) - Income entries
+//   - categories: list (required, max 200 items) - BudgetCategory definitions
+//   - recurring: list (required, max 500 items) - RecurringItem entries
+//   - accounts: list (required, max 200 items) - Account balances
+//   - snapshots: list (required, max 600 items) - Monthly WealthSnapshot history
+//   - goals: list (required, max 200 items) - FinancialGoal targets
+//   - monthlyIncome: number (required, >= 0) - Reference monthly income in EUR
+//   - updatedAt: number (required, > 0) - Client sync timestamp (epoch ms)
+//
+// Note: No parent /users/{userId} document is created by the app; the client
+// reads and writes /users/{userId}/finflow/state directly via onSnapshot and setDoc.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path scoped to userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify UID hasn't been tampered with on create (if a uid field is used)
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update (if a uid field is used)
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that all required fields exist on the document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that a field is a list within a maximum size limit
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // Validate that a value is a non-negative number
+    function isNonNegativeNumber(val) {
+      return val is number && val >= 0;
+    }
+
+    // Validate that a value is a positive epoch timestamp in milliseconds
+    function isValidEpochMs(val) {
+      return val is number && val > 0;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidFinFlowState(data) {
+      let allowedFields = [
+        'expenses',
+        'incomes',
+        'categories',
+        'recurring',
+        'accounts',
+        'snapshots',
+        'goals',
+        'monthlyIncome',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidList(data.expenses, 5000) &&
+        isValidList(data.incomes, 2000) &&
+        isValidList(data.categories, 200) &&
+        isValidList(data.recurring, 500) &&
+        isValidList(data.accounts, 200) &&
+        isValidList(data.snapshots, 600) &&
+        isValidList(data.goals, 200) &&
+        isNonNegativeNumber(data.monthlyIncome) &&
+        isValidEpochMs(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection & Document Rules
+    // ===============================================================
+
+    // Per-user private FinFlow state document
+    match /users/{userId}/finflow/state {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidFinFlowState(request.resource.data);
+      allow update: if isOwner(userId) && isValidFinFlowState(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
