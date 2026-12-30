@@ -2,6 +2,65 @@ import type { FinanceState } from '../types/finance';
 
 export const INITIAL_FINANCE_DATA: FinanceState = {
   monthlyIncome: 3450,
+  incomes: [
+    // Décembre 2026
+    { id: 'inc_1201', title: 'Salaire mensuel', amount: 3150, date: '2026-12-01', source: 'Salaire', accountId: 'acc_lcl' },
+    { id: 'inc_1202', title: 'Dividendes CTO IBKR', amount: 145.5, date: '2026-12-15', source: 'Dividendes', accountId: 'acc_ibkr' },
+    { id: 'inc_1203', title: 'Prime fin d’année', amount: 350, date: '2026-12-20', source: 'Prime', accountId: 'acc_lcl' },
+    // Novembre 2026
+    { id: 'inc_1101', title: 'Salaire mensuel', amount: 3150, date: '2026-11-01', source: 'Salaire', accountId: 'acc_lcl' },
+    { id: 'inc_1102', title: 'Remboursement mutuelle', amount: 68, date: '2026-11-18', source: 'Remboursement', accountId: 'acc_lcl' },
+    // Octobre 2026
+    { id: 'inc_1001', title: 'Salaire mensuel', amount: 3150, date: '2026-10-01', source: 'Salaire', accountId: 'acc_lcl' },
+    { id: 'inc_1002', title: 'Mission freelance', amount: 420, date: '2026-10-22', source: 'Business', accountId: 'acc_revolut' },
+    // Septembre 2026
+    { id: 'inc_0901', title: 'Salaire mensuel', amount: 3150, date: '2026-09-01', source: 'Salaire', accountId: 'acc_lcl' },
+    { id: 'inc_0902', title: 'Dividendes ETF', amount: 112, date: '2026-09-16', source: 'Dividendes', accountId: 'acc_ibkr' },
+    // Août 2026
+    { id: 'inc_0801', title: 'Salaire mensuel', amount: 3150, date: '2026-08-01', source: 'Salaire', accountId: 'acc_lcl' },
+    // Juillet 2026
+    { id: 'inc_0701', title: 'Salaire mensuel', amount: 3150, date: '2026-07-01', source: 'Salaire', accountId: 'acc_lcl' },
+    { id: 'inc_0702', title: 'Prime vacances', amount: 300, date: '2026-07-10', source: 'Prime', accountId: 'acc_lcl' },
+  ],
+  goals: [
+    {
+      id: 'goal_urgence',
+      title: 'Épargne de précaution',
+      targetAmount: 10000,
+      currentAmount: 7615.8,
+      deadline: '2027-06-30',
+      category: 'Épargne',
+      color: '#10b981',
+    },
+    {
+      id: 'goal_50k',
+      title: 'Cap Patrimoine 50 k€',
+      targetAmount: 50000,
+      currentAmount: 34196.7,
+      deadline: '2028-12-31',
+      category: 'Patrimoine',
+      color: '#6366f1',
+      linkToTotalWealth: true,
+    },
+    {
+      id: 'goal_voyage',
+      title: 'Voyage Japon',
+      targetAmount: 3500,
+      currentAmount: 1850,
+      deadline: '2027-09-01',
+      category: 'Voyage',
+      color: '#06b6d4',
+    },
+    {
+      id: 'goal_immo',
+      title: 'Apport Immobilier',
+      targetAmount: 25000,
+      currentAmount: 8200,
+      deadline: '2029-06-01',
+      category: 'Immobilier',
+      color: '#f59e0b',
+    },
+  ],
   categories: [
     { id: 'cat_appart', name: 'Appartement', budget: 1250, color: '#6366f1' },
     { id: 'cat_courses', name: 'Courses', budget: 350, color: '#10b981' },

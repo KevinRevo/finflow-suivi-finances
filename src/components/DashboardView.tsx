@@ -89,8 +89,16 @@ export function DashboardView({
       .reduce((sum, r) => sum + getMonthlyEquivalent(r.amount, r.frequency), 0);
   }, [state.recurring]);
 
-  const savingsCapacity = state.monthlyIncome - monthStats.total;
-  const savingsRate = state.monthlyIncome > 0 ? (savingsCapacity / state.monthlyIncome) * 100 : 0;
+  // Current month real income (multi-incomes sum, fallback to monthlyIncome)
+  const monthIncomeTotal = useMemo(() => {
+    const sum = state.incomes
+      .filter((i) => i.date.startsWith(currentMonth))
+      .reduce((acc, i) => acc + i.amount, 0);
+    return sum > 0 ? sum : state.monthlyIncome;
+  }, [state.incomes, currentMonth, state.monthlyIncome]);
+
+  const savingsCapacity = monthIncomeTotal - monthStats.total;
+  const savingsRate = monthIncomeTotal > 0 ? (savingsCapacity / monthIncomeTotal) * 100 : 0;
 
   // Monthly expenses chart (last 6 months)
   const monthlyBarData = useMemo(() => {
@@ -296,11 +304,15 @@ export function DashboardView({
           </div>
         </button>
 
-        {/* Capacité d'épargne */}
-        <div className="surface-card rounded-2xl p-4 sm:p-5">
+        {/* Capacité d'épargne / Cashflow */}
+        <button
+          type="button"
+          onClick={() => onNavigate('incomes')}
+          className="surface-card surface-card-interactive group rounded-2xl p-4 text-left sm:p-5"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-medium uppercase tracking-wider sm:text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Épargne
+              Cashflow net
             </span>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/12 text-indigo-400 sm:h-9 sm:w-9">
               <PiggyBank className="h-4 w-4" />
@@ -331,9 +343,11 @@ export function DashboardView({
               )}
               {formatPercent(savingsRate)}
             </span>
-            <span className="hidden sm:inline" style={{ color: 'var(--text-muted)' }}>taux d&apos;épargne</span>
+            <span className="hidden sm:inline" style={{ color: 'var(--text-muted)' }}>
+              sur {formatCurrency(monthIncomeTotal, false)} de revenus
+            </span>
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Main Charts Row */}

@@ -11,6 +11,24 @@ export interface Expense {
   notes?: string;
 }
 
+export type IncomeSource =
+  | 'Salaire'
+  | 'Prime'
+  | 'Dividendes'
+  | 'Business'
+  | 'Remboursement'
+  | 'Autres';
+
+export interface Income {
+  id: string;
+  title: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  source: IncomeSource;
+  accountId: string;
+  notes?: string;
+}
+
 export interface BudgetCategory {
   id: string;
   name: string;
@@ -62,13 +80,33 @@ export interface WealthSnapshot {
   total: number;
 }
 
+export interface FinancialGoal {
+  id: string;
+  title: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline?: string; // YYYY-MM-DD
+  category: 'Épargne' | 'Patrimoine' | 'Voyage' | 'Immobilier' | 'Projet';
+  color: string;
+  linkToTotalWealth?: boolean; // auto-syncs currentAmount with total net worth
+}
+
 export interface FinanceState {
   expenses: Expense[];
+  incomes: Income[];
   categories: BudgetCategory[];
   recurring: RecurringItem[];
   accounts: Account[];
   snapshots: WealthSnapshot[];
+  goals: FinancialGoal[];
   monthlyIncome: number;
+  updatedAt?: number;
 }
 
-export type NavTab = 'dashboard' | 'expenses' | 'mandatory' | 'patrimoine';
+export type NavTab =
+  | 'dashboard'
+  | 'expenses'
+  | 'incomes'
+  | 'mandatory'
+  | 'patrimoine'
+  | 'goals';

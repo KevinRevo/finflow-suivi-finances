@@ -1,10 +1,12 @@
 import {
   CalendarClock,
+  Check,
   CheckCircle2,
   PauseCircle,
   Pencil,
   Plus,
   Repeat,
+  Sparkles,
   Tags,
   Trash2,
 } from 'lucide-react';
@@ -38,6 +40,7 @@ interface MandatoryViewProps {
   onToggleActive: (id: string) => void;
   onDeleteRecurring: (id: string) => void;
   onOpenCategoryManager: () => void;
+  onGenerateRecurring: (month: string) => { addedCount: number; skippedCount: number };
 }
 
 export function MandatoryView({
@@ -47,8 +50,10 @@ export function MandatoryView({
   onToggleActive,
   onDeleteRecurring,
   onOpenCategoryManager,
+  onGenerateRecurring,
 }: MandatoryViewProps) {
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [genMessage, setGenMessage] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<RecurringItem | null>(null);
 
@@ -169,6 +174,32 @@ export function MandatoryView({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              const currentMonth = new Date().toISOString().slice(0, 7);
+              const { addedCount } = onGenerateRecurring(currentMonth);
+              setGenMessage(
+                addedCount > 0
+                  ? `${addedCount} ajoutée${addedCount > 1 ? 's' : ''} ce mois !`
+                  : 'Déjà générées ce mois'
+              );
+              setTimeout(() => setGenMessage(null), 2600);
+            }}
+            className="surface-card surface-card-interactive inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+          >
+            {genMessage ? (
+              <>
+                <Check className="h-4 w-4 text-emerald-400" />
+                <span className="text-emerald-400">{genMessage}</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4 text-amber-400" />
+                <span>Générer ce mois</span>
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={onOpenCategoryManager}

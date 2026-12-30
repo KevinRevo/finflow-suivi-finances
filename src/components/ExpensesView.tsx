@@ -1,8 +1,10 @@
 import {
+  Check,
   Pencil,
   Plus,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Tags,
   Trash2,
 } from 'lucide-react';
@@ -32,6 +34,7 @@ interface ExpensesViewProps {
   onDeleteExpense: (id: string) => void;
   onUpdateCategoryBudget: (categoryId: string, budget: number) => void;
   onOpenCategoryManager: () => void;
+  onGenerateRecurring: (month: string) => { addedCount: number; skippedCount: number };
 }
 
 export function ExpensesView({
@@ -43,12 +46,14 @@ export function ExpensesView({
   onDeleteExpense,
   onUpdateCategoryBudget,
   onOpenCategoryManager,
+  onGenerateRecurring,
 }: ExpensesViewProps) {
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | ExpenseKind>('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [budgetDraft, setBudgetDraft] = useState('');
+  const [genMessage, setGenMessage] = useState<string | null>(null);
 
   const availableMonths = useMemo(() => {
     const set = new Set<string>();
@@ -166,6 +171,37 @@ export function ExpensesView({
             ))}
             <option value="all">Tous les mois</option>
           </select>
+          <button
+            type="button"
+            onClick={() => {
+              const target =
+                selectedMonth === 'all'
+                  ? new Date().toISOString().slice(0, 7)
+                  : selectedMonth;
+              const { addedCount } = onGenerateRecurring(target);
+              setGenMessage(
+                addedCount > 0
+                  ? `${addedCount} charge${addedCount > 1 ? 's' : ''} générée${addedCount > 1 ? 's' : ''} !`
+                  : 'Charges fixes déjà à jour'
+              );
+              setTimeout(() => setGenMessage(null), 2600);
+            }}
+            className="surface-card surface-card-interactive inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+            title="Générer automatiquement toutes les charges obligatoires mensuelles actives pour ce mois"
+          >
+            {genMessage ? (
+              <>
+                <Check className="h-4 w-4 text-emerald-400" />
+                <span className="text-emerald-400">{genMessage}</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4 text-amber-400" />
+                <span className="hidden sm:inline">Générer charges fixes</span>
+                <span className="sm:hidden">Fixes</span>
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={onOpenCategoryManager}

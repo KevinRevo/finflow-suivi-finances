@@ -1,5 +1,7 @@
 import {
   CalendarClock,
+  Cloud,
+  CloudOff,
   Download,
   Landmark,
   LayoutDashboard,
@@ -10,14 +12,19 @@ import {
   Settings2,
   Sun,
   Tags,
+  Target,
+  TrendingUp,
   Upload,
   Wallet,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryManagerModal } from './components/CategoryManagerModal';
+import { CloudSyncModal } from './components/CloudSyncModal';
 import { DashboardView } from './components/DashboardView';
 import { ExpenseFormModal } from './components/ExpenseFormModal';
 import { ExpensesView } from './components/ExpensesView';
+import { GoalsView } from './components/GoalsView';
+import { IncomesView } from './components/IncomesView';
 import { MandatoryView } from './components/MandatoryView';
 import { Modal } from './components/Modal';
 import { PatrimoineView } from './components/PatrimoineView';
@@ -28,16 +35,31 @@ import { computeWealthBreakdown, formatCompactCurrency } from './utils/format';
 const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Tableau de bord', shortLabel: 'Accueil', icon: LayoutDashboard },
   { id: 'expenses', label: 'Dépenses & Budgets', shortLabel: 'Dépenses', icon: Receipt },
+  { id: 'incomes', label: 'Revenus & Cashflow', shortLabel: 'Revenus', icon: TrendingUp },
   { id: 'mandatory', label: 'Charges obligatoires', shortLabel: 'Fixes', icon: CalendarClock },
   { id: 'patrimoine', label: 'Patrimoine', shortLabel: 'Patrimoine', icon: Landmark },
+  { id: 'goals', label: 'Objectifs & Projection', shortLabel: 'Objectifs', icon: Target },
 ];
+
+const MOBILE_BOTTOM_LEFT: NavTab[] = ['dashboard', 'expenses'];
+const MOBILE_BOTTOM_RIGHT: NavTab[] = ['patrimoine', 'goals'];
 
 export function App() {
   const {
     state,
+    cloud,
+    connectCloudConfig,
+    signInCloud,
+    signOutFromCloud,
+    disconnectCloud,
+    forcePushToCloud,
     addExpense,
     updateExpense,
     deleteExpense,
+    generateRecurringForMonth,
+    addIncome,
+    updateIncome,
+    deleteIncome,
     addCategory,
     updateCategory,
     deleteCategory,
@@ -49,6 +71,10 @@ export function App() {
     addAccount,
     updateAccount,
     deleteAccount,
+    addGoal,
+    updateGoal,
+    contributeToGoal,
+    deleteGoal,
     recordSnapshotForMonth,
     setMonthlyIncome,
     exportData,
@@ -71,6 +97,7 @@ export function App() {
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -125,6 +152,8 @@ export function App() {
     e.target.value = '';
   };
 
+  const isSynced = cloud.status === 'synced';
+
   return (
     <div className="flex min-h-screen w-full">
       {/* Desktop Sidebar */}
@@ -134,7 +163,7 @@ export function App() {
       >
         <div>
           {/* Brand */}
-          <div className="mb-8 flex items-center gap-3 px-1">
+          <div className="mb-7 flex items-center gap-3 px-1">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-emerald-500 text-white shadow-md">
               <Wallet className="h-5 w-5" />
             </div>
@@ -152,7 +181,7 @@ export function App() {
           <button
             type="button"
             onClick={handleOpenNewExpense}
-            className="mb-6 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-500 active:scale-[0.98]"
+            className="mb-5 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-500 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             Nouvelle dépense
@@ -181,8 +210,30 @@ export function App() {
           </nav>
         </div>
 
-        {/* Bottom Summary & Tools */}
-        <div className="space-y-3">
+        {/* Bottom Summary & Cloud Sync & Tools */}
+        <div className="space-y-2.5">
+          {/* Cloud Sync Button */}
+          <button
+            type="button"
+            onClick={() => setCloudModalOpen(true)}
+            className="flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors hover:bg-slate-500/10"
+            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+          >
+            <span className="flex items-center gap-2">
+              {isSynced ? (
+                <Cloud className="h-4 w-4 text-emerald-400" />
+              ) : (
+                <CloudOff className="h-4 w-4 text-indigo-400" />
+              )}
+              <span>{isSynced ? 'Synchro Cloud active' : 'Synchro PC ↔ Mobile'}</span>
+            </span>
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isSynced ? 'bg-emerald-400' : 'bg-slate-500'
+              }`}
+            />
+          </button>
+
           <div
             className="rounded-xl border p-3.5"
             style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
@@ -258,43 +309,85 @@ export function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Top Bar */}
         <header
-          className="safe-top sticky top-0 z-20 flex items-center justify-between border-b px-4 pb-3 backdrop-blur-lg lg:hidden"
+          className="safe-top sticky top-0 z-20 border-b backdrop-blur-lg lg:hidden"
           style={{
             backgroundColor: 'color-mix(in srgb, var(--bg-sidebar) 88%, transparent)',
             borderColor: 'var(--border-subtle)',
           }}
         >
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-white shadow-sm">
-              <Wallet className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="font-display text-base font-extrabold leading-none">FinFlow</div>
-              <div className="tabular-nums mt-0.5 text-[11px] font-semibold text-emerald-400">
-                {formatCompactCurrency(wealth.total)}
+          <div className="flex items-center justify-between px-4 pb-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 text-white shadow-sm">
+                <Wallet className="h-4 w-4" />
               </div>
+              <div>
+                <div className="font-display text-base font-extrabold leading-none">FinFlow</div>
+                <div className="tabular-nums mt-0.5 text-[11px] font-semibold text-emerald-400">
+                  {formatCompactCurrency(wealth.total)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCloudModalOpen(true)}
+                aria-label="Synchro Cloud"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border transition-colors active:scale-95"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                {isSynced ? (
+                  <Cloud className="h-4 w-4 text-emerald-400" />
+                ) : (
+                  <CloudOff className="h-4 w-4 text-indigo-400" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                aria-label="Changer de thème"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border transition-colors active:scale-95"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileToolsOpen(true)}
+                aria-label="Paramètres et sauvegarde"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border transition-colors active:scale-95"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                <Settings2 className="h-4 w-4" />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              aria-label="Changer de thème"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border transition-colors active:scale-95"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileToolsOpen(true)}
-              aria-label="Paramètres et sauvegarde"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border transition-colors active:scale-95"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-            >
-              <Settings2 className="h-4 w-4" />
-            </button>
+          {/* Mobile Secondary Quick-Pills for Revenus & Charges Fixes */}
+          <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2.5">
+            {(['incomes', 'mandatory'] as NavTab[]).map((tabId) => {
+              const item = NAV_ITEMS.find((n) => n.id === tabId)!;
+              const Icon = item.icon;
+              const active = activeTab === tabId;
+              return (
+                <button
+                  key={tabId}
+                  type="button"
+                  onClick={() => setActiveTab(tabId)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                    active ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-400' : ''
+                  }`}
+                  style={
+                    !active
+                      ? { borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }
+                      : undefined
+                  }
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </header>
 
@@ -318,6 +411,18 @@ export function App() {
               onDeleteExpense={deleteExpense}
               onUpdateCategoryBudget={updateCategoryBudget}
               onOpenCategoryManager={() => setCategoryModalOpen(true)}
+              onGenerateRecurring={generateRecurringForMonth}
+            />
+          )}
+
+          {activeTab === 'incomes' && (
+            <IncomesView
+              state={state}
+              selectedMonth={selectedMonth}
+              onSelectMonth={setSelectedMonth}
+              onAddIncome={addIncome}
+              onUpdateIncome={updateIncome}
+              onDeleteIncome={deleteIncome}
             />
           )}
 
@@ -329,6 +434,7 @@ export function App() {
               onToggleActive={toggleRecurringActive}
               onDeleteRecurring={deleteRecurring}
               onOpenCategoryManager={() => setCategoryModalOpen(true)}
+              onGenerateRecurring={generateRecurringForMonth}
             />
           )}
 
@@ -339,6 +445,16 @@ export function App() {
               onUpdateAccount={updateAccount}
               onDeleteAccount={deleteAccount}
               onRecordSnapshot={recordSnapshotForMonth}
+            />
+          )}
+
+          {activeTab === 'goals' && (
+            <GoalsView
+              state={state}
+              onAddGoal={addGoal}
+              onUpdateGoal={updateGoal}
+              onContributeGoal={contributeToGoal}
+              onDeleteGoal={deleteGoal}
             />
           )}
         </main>
@@ -352,7 +468,8 @@ export function App() {
           }}
           aria-label="Navigation mobile"
         >
-          {NAV_ITEMS.slice(0, 2).map((item) => {
+          {MOBILE_BOTTOM_LEFT.map((tabId) => {
+            const item = NAV_ITEMS.find((n) => n.id === tabId)!;
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -389,7 +506,8 @@ export function App() {
             </button>
           </div>
 
-          {NAV_ITEMS.slice(2).map((item) => {
+          {MOBILE_BOTTOM_RIGHT.map((tabId) => {
+            const item = NAV_ITEMS.find((n) => n.id === tabId)!;
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -421,9 +539,21 @@ export function App() {
         open={mobileToolsOpen}
         onClose={() => setMobileToolsOpen(false)}
         title="Outils & sauvegarde"
-        subtitle="Exportez ou restaurez vos données FinFlow à tout moment."
+        subtitle="Gérez vos catégories, votre synchro Cloud et vos sauvegardes."
       >
         <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileToolsOpen(false);
+              setCloudModalOpen(true);
+            }}
+            className="surface-card surface-card-interactive flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold"
+          >
+            <Cloud className="h-4 w-4 text-emerald-400" />
+            Synchro PC ↔ Téléphone (Cloud)
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -472,6 +602,18 @@ export function App() {
           </button>
         </div>
       </Modal>
+
+      {/* Cloud Sync Modal */}
+      <CloudSyncModal
+        open={cloudModalOpen}
+        onClose={() => setCloudModalOpen(false)}
+        cloud={cloud}
+        onConnectConfig={connectCloudConfig}
+        onSignIn={signInCloud}
+        onSignOut={signOutFromCloud}
+        onDisconnect={disconnectCloud}
+        onForcePush={forcePushToCloud}
+      />
 
       {/* Category Manager Modal */}
       <CategoryManagerModal
