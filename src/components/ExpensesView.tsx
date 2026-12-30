@@ -3,6 +3,7 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  Tags,
   Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -30,6 +31,7 @@ interface ExpensesViewProps {
   onEditExpense: (expense: Expense) => void;
   onDeleteExpense: (id: string) => void;
   onUpdateCategoryBudget: (categoryId: string, budget: number) => void;
+  onOpenCategoryManager: () => void;
 }
 
 export function ExpensesView({
@@ -40,6 +42,7 @@ export function ExpensesView({
   onEditExpense,
   onDeleteExpense,
   onUpdateCategoryBudget,
+  onOpenCategoryManager,
 }: ExpensesViewProps) {
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | ExpenseKind>('all');
@@ -165,6 +168,14 @@ export function ExpensesView({
           </select>
           <button
             type="button"
+            onClick={onOpenCategoryManager}
+            className="surface-card surface-card-interactive inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+          >
+            <Tags className="h-4 w-4 text-indigo-400" />
+            <span className="hidden sm:inline">Catégories</span>
+          </button>
+          <button
+            type="button"
             onClick={onOpenNewExpense}
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-500 active:scale-[0.98]"
           >
@@ -265,13 +276,22 @@ export function ExpensesView({
       {/* Budgets Mensuels Grid */}
       {selectedMonth !== 'all' && (
         <div className="surface-card rounded-2xl p-5">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold">Budgets mensuels par catégorie</h2>
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Cliquez sur un plafond pour ajuster votre budget mensuel
+                Cliquez sur un plafond pour l&apos;ajuster ou gérez vos catégories
               </p>
             </div>
+            <button
+              type="button"
+              onClick={onOpenCategoryManager}
+              className="surface-card surface-card-interactive inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <Tags className="h-3.5 w-3.5 text-indigo-400" />
+              Gérer les catégories
+            </button>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {budgetCards.map((cat) => {

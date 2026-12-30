@@ -9,10 +9,12 @@ import {
   RotateCcw,
   Settings2,
   Sun,
+  Tags,
   Upload,
   Wallet,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CategoryManagerModal } from './components/CategoryManagerModal';
 import { DashboardView } from './components/DashboardView';
 import { ExpenseFormModal } from './components/ExpenseFormModal';
 import { ExpensesView } from './components/ExpensesView';
@@ -36,6 +38,9 @@ export function App() {
     addExpense,
     updateExpense,
     deleteExpense,
+    addCategory,
+    updateCategory,
+    deleteCategory,
     updateCategoryBudget,
     addRecurring,
     updateRecurring,
@@ -65,6 +70,7 @@ export function App() {
   const [selectedMonth, setSelectedMonth] = useState<string>(latestMonth);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -311,6 +317,7 @@ export function App() {
               onEditExpense={handleEditExpense}
               onDeleteExpense={deleteExpense}
               onUpdateCategoryBudget={updateCategoryBudget}
+              onOpenCategoryManager={() => setCategoryModalOpen(true)}
             />
           )}
 
@@ -321,6 +328,7 @@ export function App() {
               onUpdateRecurring={updateRecurring}
               onToggleActive={toggleRecurringActive}
               onDeleteRecurring={deleteRecurring}
+              onOpenCategoryManager={() => setCategoryModalOpen(true)}
             />
           )}
 
@@ -419,6 +427,18 @@ export function App() {
           <button
             type="button"
             onClick={() => {
+              setMobileToolsOpen(false);
+              setCategoryModalOpen(true);
+            }}
+            className="surface-card surface-card-interactive flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold"
+          >
+            <Tags className="h-4 w-4 text-amber-400" />
+            Gérer mes catégories
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               exportData();
               setMobileToolsOpen(false);
             }}
@@ -452,6 +472,18 @@ export function App() {
           </button>
         </div>
       </Modal>
+
+      {/* Category Manager Modal */}
+      <CategoryManagerModal
+        open={categoryModalOpen}
+        onClose={() => setCategoryModalOpen(false)}
+        categories={state.categories}
+        expenses={state.expenses}
+        recurring={state.recurring}
+        onAddCategory={addCategory}
+        onUpdateCategory={updateCategory}
+        onDeleteCategory={deleteCategory}
+      />
 
       {/* Global Expense Modal */}
       <ExpenseFormModal

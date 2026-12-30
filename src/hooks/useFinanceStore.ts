@@ -67,6 +67,108 @@ export function useFinanceStore() {
     }));
   }, []);
 
+  // Categories CRUD (with safe cascade rename & delete)
+  const addCategory = useCallback(
+    (category: { name: string; budget: number; color: string }): boolean => {
+      const trimmed = category.name.trim();
+      if (!trimmed) return false;
+      let added = false;
+      setState((prev) => {
+        const exists = prev.categories.some(
+          (c) => c.name.toLowerCase() === trimmed.toLowerCase()
+        );
+        if (exists) return prev;
+        added = true;
+        return {
+          ...prev,
+          categories: [
+            ...prev.categories,
+            {
+              id: generateId('cat'),
+              name: trimmed,
+              budget: Math.max(0, Math.round(category.budget * 100) / 100),
+              color: category.color,
+            },
+          ],
+        };
+      });
+      return added;
+    },
+    []
+  );
+
+  const updateCategory = useCallback(
+    (categoryId: string, updates: { name?: string; budget?: number; color?: string }) => {
+      setState((prev) => {
+        const target = prev.categories.find((c) => c.id === categoryId);
+        if (!target) return prev;
+
+        const nextName = updates.name !== undefined ? updates.name.trim() : target.name;
+        if (!nextName) return prev;
+
+        // Prevent renaming to an already-existing other category
+        const duplicate = prev.categories.some(
+          (c) => c.id !== categoryId && c.name.toLowerCase() === nextName.toLowerCase()
+        );
+        if (duplicate) return prev;
+
+        const renamed = nextName !== target.name;
+
+        return {
+          ...prev,
+          categories: prev.categories.map((c) =>
+            c.id === categoryId
+              ? {
+                  ...c,
+                  name: nextName,
+                  budget:
+                    updates.budget !== undefined
+                      ? Math.max(0, Math.round(updates.budget * 100) / 100)
+                      : c.budget,
+                  color: updates.color ?? c.color,
+                }
+              : c
+          ),
+          expenses: renamed
+            ? prev.expenses.map((e) =>
+                e.category === target.name ? { ...e, category: nextName } : e
+              )
+            : prev.expenses,
+          recurring: renamed
+            ? prev.recurring.map((r) =>
+                r.category === target.name ? { ...r, category: nextName } : r
+              )
+            : prev.recurring,
+        };
+      });
+    },
+    []
+  );
+
+  const deleteCategory = useCallback((categoryId: string) => {
+    setState((prev) => {
+      if (prev.categories.length <= 1) return prev;
+      const target = prev.categories.find((c) => c.id === categoryId);
+      if (!target) return prev;
+
+      const remaining = prev.categories.filter((c) => c.id !== categoryId);
+      const fallback =
+        remaining.find((c) => c.name.toLowerCase() === 'autres')?.name ||
+        remaining[0].name;
+
+      return {
+        ...prev,
+        categories: remaining,
+        expenses: prev.expenses.map((e) =>
+          e.category === target.name ? { ...e, category: fallback } : e
+        ),
+        recurring: prev.recurring.map((r) =>
+          r.category === target.name ? { ...r, category: fallback } : r
+        ),
+      };
+    });
+  }, []);
+
   // Category budget update
   const updateCategoryBudget = useCallback((categoryId: string, budget: number) => {
     setState((prev) => ({
@@ -199,6 +301,9 @@ export function useFinanceStore() {
     addExpense,
     updateExpense,
     deleteExpense,
+    addCategory,
+    updateCategory,
+    deleteCategory,
     updateCategoryBudget,
     addRecurring,
     updateRecurring,

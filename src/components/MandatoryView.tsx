@@ -5,6 +5,7 @@ import {
   Pencil,
   Plus,
   Repeat,
+  Tags,
   Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -36,6 +37,7 @@ interface MandatoryViewProps {
   onUpdateRecurring: (id: string, updates: Partial<Omit<RecurringItem, 'id'>>) => void;
   onToggleActive: (id: string) => void;
   onDeleteRecurring: (id: string) => void;
+  onOpenCategoryManager: () => void;
 }
 
 export function MandatoryView({
@@ -44,6 +46,7 @@ export function MandatoryView({
   onUpdateRecurring,
   onToggleActive,
   onDeleteRecurring,
+  onOpenCategoryManager,
 }: MandatoryViewProps) {
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const [modalOpen, setModalOpen] = useState(false);
@@ -165,14 +168,24 @@ export function MandatoryView({
             Maîtrisez vos charges fixes incompressibles (loyer, assurances, crédits, abonnements).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition-all hover:bg-amber-400 active:scale-[0.98]"
-        >
-          <Plus className="h-4 w-4" />
-          Nouvelle charge fixe
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenCategoryManager}
+            className="surface-card surface-card-interactive inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+          >
+            <Tags className="h-4 w-4 text-amber-400" />
+            Catégories
+          </button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition-all hover:bg-amber-400 active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" />
+            Nouvelle charge fixe
+          </button>
+        </div>
       </div>
 
       {/* KPI Strip */}
